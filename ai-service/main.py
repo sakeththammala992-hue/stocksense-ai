@@ -3,22 +3,13 @@ StockSense AI — FastAPI Microservice for Demand Forecasting & Expiry Risk Opti
 Run locally: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 """
 
-from typing import Dict, List, Optional
-import os
+from typing import List, Optional
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except ImportError:
-    pass
 
 from forecaster import generate_demand_forecast
 from risk_engine import analyze_expiry_risk
-from nvidia_advisor import get_nvidia_config, stream_nemotron_response
 
 app = FastAPI(
     title="StockSense AI Forecasting Engine",
@@ -65,62 +56,18 @@ class ExpiryRiskRequest(BaseModel):
     selling_price: float = Field(default=0.0, ge=0)
 
 
-class ChatMessage(BaseModel):
-    role: str
-    content: str
-
-
-class AdvisorRequest(BaseModel):
-    messages: List[ChatMessage]
-    inventory_context: Optional[str] = None
-    enable_thinking: bool = True
-    temperature: float = Field(default=1.0, ge=0.0, le=2.0)
-    top_p: float = Field(default=0.95, ge=0.0, le=1.0)
-    max_tokens: int = Field(default=16384, ge=64, le=16384)
-
-
 @app.get("/health")
 def health_check():
-    nv = get_nvidia_config()
     return {
         "status": "ok",
         "service": "StockSense AI Forecasting Engine",
-        "version": "1.1.0",
+        "version": "1.0.0",
         "models": [
             "Seasonal Ridge Regression",
             "Random Forest Regressor",
             "Seasonal EWMA Baseline",
         ],
-        "nvidia_advisor": {
-            "configured": nv["configured"],
-            "model": nv["model"],
-            "base_url": nv["base_url"],
-        },
     }
-
-
-@app.get("/ai/status")
-def ai_advisor_status():
-    nv = get_nvidia_config()
-    return {
-        "configured": nv["configured"],
-        "model": nv["model"],
-        "base_url": nv["base_url"],
-        "engine": "python-openai-nvidia",
-    }
-
-
-@app.post("/ai/analyze")
-def ai_analyze(req: AdvisorRequest):
-    gen = stream_nemotron_response(
-        messages=[m.model_dump() for m in req.messages],
-        inventory_context=req.inventory_context,
-        enable_thinking=req.enable_thinking,
-        temperature=req.temperature,
-        top_p=req.top_p,
-        max_tokens=req.max_tokens,
-    )
-    return StreamingResponse(gen, media_type="text/event-stream")
 
 
 @app.post("/forecast")
