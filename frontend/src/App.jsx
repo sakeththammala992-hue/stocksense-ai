@@ -11,6 +11,7 @@ import { ProductsPage } from './pages/ProductsPage';
 import { ExpiryControlPage } from './pages/ExpiryControlPage';
 import { ReplenishmentPage } from './pages/ReplenishmentPage';
 import { ForecastingPage } from './pages/ForecastingPage';
+import { AdvisorPage } from './pages/AdvisorPage';
 import { SuppliersPage } from './pages/SuppliersPage';
 import { PurchaseOrdersPage } from './pages/PurchaseOrdersPage';
 import { MovementsPage } from './pages/MovementsPage';
@@ -37,6 +38,7 @@ function ProtectedApp() {
         <Route path="/expiry" element={<ExpiryControlPage />} />
         <Route path="/replenishment" element={<ReplenishmentPage />} />
         <Route path="/forecasting" element={<ForecastingPage />} />
+        <Route path="/advisor" element={<AdvisorPage />} />
         <Route path="/suppliers" element={<SuppliersPage />} />
         <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
         <Route path="/movements" element={<MovementsPage />} />
