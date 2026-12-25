@@ -4,6 +4,7 @@
  * sample demonstration data from live business data.
  */
 
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const {
   User,
@@ -17,6 +18,12 @@ const {
 } = require('../models');
 const { syncAllProducts } = require('./inventoryEngine');
 const { round } = require('../utils/calculations');
+
+// Deterministic 24-hex ObjectId string so seeded records keep identical IDs
+// across Vercel serverless cold starts and multiple instances.
+function stableId(key) {
+  return crypto.createHash('sha256').update(`stocksense:${key}`).digest('hex').slice(0, 24);
+}
 
 function daysFromNow(days) {
   const d = new Date();
@@ -39,10 +46,10 @@ async function seedUsersIfEmpty() {
   if (count > 0) return false;
 
   const users = [
-    { name: 'Arjun Mehta', email: 'admin@stocksense.ai', passwordHash: await bcrypt.hash('Admin@123', 10), role: 'admin', department: 'Executive Ops', isSample: true },
-    { name: 'Priya Nair', email: 'manager@stocksense.ai', passwordHash: await bcrypt.hash('Manager@123', 10), role: 'inventory_manager', department: 'Supply Chain', isSample: true },
-    { name: 'Rohan Kulkarni', email: 'staff@stocksense.ai', passwordHash: await bcrypt.hash('Staff@123', 10), role: 'staff', department: 'Warehouse Floor', isSample: true },
-    { name: 'Elena Brooks', email: 'viewer@stocksense.ai', passwordHash: await bcrypt.hash('Viewer@123', 10), role: 'viewer', department: 'Finance & Audit', isSample: true },
+    { _id: stableId('user:admin@stocksense.ai'), name: 'Arjun Mehta', email: 'admin@stocksense.ai', passwordHash: await bcrypt.hash('Admin@123', 10), role: 'admin', department: 'Executive Ops', isSample: true },
+    { _id: stableId('user:manager@stocksense.ai'), name: 'Priya Nair', email: 'manager@stocksense.ai', passwordHash: await bcrypt.hash('Manager@123', 10), role: 'inventory_manager', department: 'Supply Chain', isSample: true },
+    { _id: stableId('user:staff@stocksense.ai'), name: 'Rohan Kulkarni', email: 'staff@stocksense.ai', passwordHash: await bcrypt.hash('Staff@123', 10), role: 'staff', department: 'Warehouse Floor', isSample: true },
+    { _id: stableId('user:viewer@stocksense.ai'), name: 'Elena Brooks', email: 'viewer@stocksense.ai', passwordHash: await bcrypt.hash('Viewer@123', 10), role: 'viewer', department: 'Finance & Audit', isSample: true },
   ];
   await User.insertMany(users);
   return true;
@@ -87,6 +94,7 @@ async function seedSampleData({ reset = false } = {}) {
 
   const suppliers = await Supplier.insertMany([
     {
+      _id: stableId('supplier:SUP-FVD'),
       name: 'FreshValley Dairy Co.',
       code: 'SUP-FVD',
       contactPerson: 'Suresh Menon',
@@ -103,6 +111,7 @@ async function seedSampleData({ reset = false } = {}) {
       isSample: true,
     },
     {
+      _id: stableId('supplier:SUP-MCB'),
       name: 'MediCore BioPharma Supply',
       code: 'SUP-MCB',
       contactPerson: 'Dr. Kavita Rao',
@@ -119,6 +128,7 @@ async function seedSampleData({ reset = false } = {}) {
       isSample: true,
     },
     {
+      _id: stableId('supplier:SUP-ABL'),
       name: 'Apex Beverage Logistics',
       code: 'SUP-ABL',
       contactPerson: 'Marcus Chen',
@@ -135,6 +145,7 @@ async function seedSampleData({ reset = false } = {}) {
       isSample: true,
     },
     {
+      _id: stableId('supplier:SUP-GLO'),
       name: 'GreenLeaf Organic Wholesale',
       code: 'SUP-GLO',
       contactPerson: 'Hannah Morales',
@@ -151,6 +162,7 @@ async function seedSampleData({ reset = false } = {}) {
       isSample: true,
     },
     {
+      _id: stableId('supplier:SUP-CHD'),
       name: 'CryoHealth Diagnostics Ltd.',
       code: 'SUP-CHD',
       contactPerson: 'David Park',
@@ -319,6 +331,7 @@ async function seedSampleData({ reset = false } = {}) {
   for (let pIdx = 0; pIdx < productDefs.length; pIdx += 1) {
     const def = productDefs[pIdx];
     const product = await Product.create({
+      _id: stableId(`product:${def.sku}`),
       name: def.name,
       sku: def.sku,
       barcode: def.barcode,
@@ -344,6 +357,7 @@ async function seedSampleData({ reset = false } = {}) {
     const createdBatches = [];
     for (const b of def.batches) {
       const batch = await Batch.create({
+        _id: stableId(`batch:${b.batchNumber}`),
         product: product._id,
         supplier: def.supplier,
         batchNumber: b.batchNumber,
@@ -447,6 +461,7 @@ async function seedSampleData({ reset = false } = {}) {
   const findProd = (sku) => createdProducts.find((x) => x.def.sku === sku).product;
   await PurchaseOrder.insertMany([
     {
+      _id: stableId('po:PO-2026-1001'),
       poNumber: 'PO-2026-1001',
       supplier: supMap['SUP-CHD']._id,
       items: [
@@ -469,6 +484,7 @@ async function seedSampleData({ reset = false } = {}) {
       isSample: true,
     },
     {
+      _id: stableId('po:PO-2026-1002'),
       poNumber: 'PO-2026-1002',
       supplier: supMap['SUP-MCB']._id,
       items: [
@@ -491,6 +507,7 @@ async function seedSampleData({ reset = false } = {}) {
       isSample: true,
     },
     {
+      _id: stableId('po:PO-2026-1003'),
       poNumber: 'PO-2026-1003',
       supplier: supMap['SUP-FVD']._id,
       items: [
@@ -514,6 +531,7 @@ async function seedSampleData({ reset = false } = {}) {
       isSample: true,
     },
     {
+      _id: stableId('po:PO-2026-1004'),
       poNumber: 'PO-2026-1004',
       supplier: supMap['SUP-ABL']._id,
       items: [

@@ -23,6 +23,15 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    const onUnauthorized = () => {
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener('stocksense:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('stocksense:unauthorized', onUnauthorized);
+  }, []);
+
   const login = async (email, password) => {
     const res = await api.post('/auth/login', { email, password });
     setToken(res.token);

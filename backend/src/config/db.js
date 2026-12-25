@@ -59,6 +59,10 @@ function persistJsonStore() {
 }
 
 function scheduleSave() {
+  if (env.IS_VERCEL) {
+    persistJsonStore();
+    return;
+  }
   if (state.saveTimer) clearTimeout(state.saveTimer);
   state.saveTimer = setTimeout(() => {
     persistJsonStore();

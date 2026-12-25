@@ -10,7 +10,11 @@ async function authenticate(req, res, next) {
     }
     const token = authHeader.slice(7).trim();
     const decoded = jwt.verify(token, env.JWT_SECRET);
-    const user = await User.findById(decoded.id).select('-passwordHash').lean();
+    let user = await User.findById(decoded.id).select('-passwordHash').lean();
+    // Resilient lookup for tokens issued across serverless JSON-store cold starts
+    if (!user && decoded.email) {
+      user = await User.findOne({ email: String(decoded.email).toLowerCase() }).select('-passwordHash').lean();
+    }
     if (!user || user.active === false) {
       return res.status(401).json({ error: 'Account is inactive or no longer exists.' });
     }
